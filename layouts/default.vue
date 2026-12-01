@@ -21,6 +21,10 @@ const roleConfig = computed(() => {
 
 const isActive = (path) => route.path === path || route.path.startsWith(`${path}/`)
 
+const canViewRapbs = computed(() =>
+  ['guru', 'petugas', 'admin'].includes(String(user.value?.role || '').toLowerCase())
+)
+
 const triggerPwaInstall = () => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('open-pwa-install'))
@@ -346,9 +350,9 @@ const triggerPwaInstall = () => {
 
         <!-- Right Header Controls -->
         <div class="flex items-center gap-2 sm:gap-2.5">
-          <!-- Lihat RAPBS Quick Button (Staff & Admin) -->
+          <!-- Lihat RAPBS Quick Button (Khusus Guru, Petugas, Admin) -->
           <a
-            v-if="isStaff"
+            v-if="canViewRapbs"
             href="https://docs.google.com/spreadsheets/d/18VysNnbHJQ6o-nKyYGsmra1AeJmgDnGT/edit?usp=sharing&ouid=103757464260684352007&rtpof=true&sd=true"
             target="_blank"
             rel="noopener noreferrer"
