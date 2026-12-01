@@ -12,62 +12,17 @@ const form = ref({
 
 const loading = ref(false)
 const errorMessage = ref('')
-const selectedRole = ref(null)
-
-const demoAccounts = [
-  {
-    role: 'Admin',
-    title: 'Super Admin',
-    email: 'admin@sisarpra.test',
-    password: 'password',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-900/50',
-    activeClass: 'ring-2 ring-rose-500 bg-rose-50 dark:bg-rose-950/60 dark:ring-rose-400',
-    icon: '👑',
-  },
-  {
-    role: 'Petugas',
-    title: 'Petugas Sarpra',
-    email: 'petugas@sisarpra.test',
-    password: 'password',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60 hover:bg-amber-100 dark:hover:bg-amber-900/50',
-    activeClass: 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-950/60 dark:ring-amber-400',
-    icon: '🛠️',
-  },
-  {
-    role: 'Guru',
-    title: 'Budi (Guru)',
-    email: 'guru@sisarpra.test',
-    password: 'password',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
-    activeClass: 'ring-2 ring-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 dark:ring-emerald-400',
-    icon: '👨‍🏫',
-  },
-  {
-    role: 'Siswa',
-    title: 'Ahmad (Siswa)',
-    email: 'siswa@sisarpra.test',
-    password: 'password',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60 hover:bg-blue-100 dark:hover:bg-blue-900/50',
-    activeClass: 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950/60 dark:ring-blue-400',
-    icon: '🎓',
-  },
-]
-
-const pickDemo = (acc) => {
-  form.value.email = acc.email
-  form.value.password = acc.password
-  selectedRole.value = acc.role
-}
 
 const handleLogin = async () => {
   try {
     loading.value = true
     errorMessage.value = ''
-    await login(form.value.email, form.value.password)
+    const loggedUser = await login(form.value.email, form.value.password)
+    const targetPath = ['pengawas', 'kepala_sekolah'].includes(loggedUser?.role) ? '/pkks' : '/dashboard'
     if (typeof window !== 'undefined') {
-      window.location.href = '/dashboard'
+      window.location.href = targetPath
     } else {
-      await navigateTo('/dashboard', { replace: true })
+      await navigateTo(targetPath, { replace: true })
     }
   } catch (err) {
     errorMessage.value = err?.data?.statusMessage || err?.message || 'Login gagal. Periksa kembali email dan password Anda.'
@@ -103,43 +58,6 @@ const handleLogin = async () => {
         </p>
       </div>
 
-      <!-- Demo Account Picker -->
-      <div class="mb-6 p-3.5 bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl relative z-10">
-        <div class="flex items-center justify-between mb-2.5">
-          <span class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <span class="status-dot-radar status-dot-radar-green w-2 h-2 rounded-full bg-emerald-500"></span>
-            Akun Uji Coba (Pilih Cepat)
-          </span>
-          <span class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-            Pass: password
-          </span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            v-for="acc in demoAccounts"
-            :key="acc.role"
-            type="button"
-            @click="pickDemo(acc)"
-            :class="[
-              'flex items-center gap-2 p-2 rounded-xl border text-left transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 shadow-sm',
-              acc.badgeClass,
-              selectedRole === acc.role ? acc.activeClass : ''
-            ]"
-          >
-            <span class="text-lg shrink-0">{{ acc.icon }}</span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold leading-tight truncate">
-                {{ acc.role }}
-              </div>
-              <div class="text-[10px] opacity-75 leading-tight truncate">
-                {{ acc.email }}
-              </div>
-            </div>
-          </button>
-        </div>
-      </div>
-
       <!-- Error Notification -->
       <div
         v-if="errorMessage"
@@ -159,7 +77,7 @@ const handleLogin = async () => {
             v-model="form.email"
             type="email"
             required
-            placeholder="nama@sisarpra.test"
+            placeholder="email@sekolah.sch.id"
             class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 outline-none transition-all"
           />
         </div>
