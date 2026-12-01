@@ -345,7 +345,22 @@ const triggerPwaInstall = () => {
         </div>
 
         <!-- Right Header Controls -->
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <!-- Lihat RAPBS Quick Button (Staff & Admin) -->
+          <a
+            v-if="isStaff"
+            href="https://docs.google.com/spreadsheets/d/18VysNnbHJQ6o-nKyYGsmra1AeJmgDnGT/edit?usp=sharing&ouid=103757464260684352007&rtpof=true&sd=true"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/60 transition-all shadow-sm whitespace-nowrap"
+            title="Buka Google Sheets RAPBS Sekolah"
+          >
+            <span>📊</span>
+            <span class="sm:hidden">RAPBS</span>
+            <span class="hidden sm:inline">Lihat RAPBS</span>
+            <span class="text-[10px] opacity-75">↗</span>
+          </a>
+
           <!-- Install App Quick Button -->
           <button
             type="button"
