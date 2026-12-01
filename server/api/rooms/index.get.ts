@@ -1,5 +1,5 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireUser } from '~/server/utils/auth'
+import { requireInternalUser } from '~/server/utils/auth'
 import { getTodayUtcDate } from '~/server/utils/date'
 
 export default defineEventHandler(async (event) => {
@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   setHeader(event, 'Pragma', 'no-cache')
   setHeader(event, 'Expires', '0')
 
-  const user = await requireUser(event)
+  const user = await requireInternalUser(event)
   const isStaff = ['admin', 'petugas'].includes(user.role)
 
   const today = getTodayUtcDate()

@@ -1,9 +1,9 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireUser } from '~/server/utils/auth'
+import { requireInternalUser } from '~/server/utils/auth'
 import { toUtcDate } from '~/server/utils/date'
 
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  await requireInternalUser(event)
   const query = getQuery(event)
   const roomId = query.room_id || query.room
   const dateStr = query.date

@@ -1,9 +1,9 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireUser } from '~/server/utils/auth'
+import { requireOperationalUser } from '~/server/utils/auth'
 import { ensureLockersTable } from '~/server/utils/lockers'
 
 export default defineEventHandler(async (event) => {
-  const currentUser = await requireUser(event)
+  const currentUser = await requireOperationalUser(event)
   await ensureLockersTable()
 
   const body = await readBody(event)

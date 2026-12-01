@@ -103,37 +103,109 @@ export async function requireUser(event: H3Event): Promise<AuthUser> {
   return user
 }
 
-export async function requireStaff(event: H3Event): Promise<AuthUser> {
+async function requireRoles(
+  event: H3Event,
+  allowedRoles: readonly string[],
+  errorMessage: string
+): Promise<AuthUser> {
   const user = await requireUser(event)
-  if (!['admin', 'petugas'].includes(user.role)) {
+  if (!allowedRoles.includes(user.role)) {
     throw createError({
       statusCode: 403,
-      statusMessage: 'Akses ditolak: Hanya staf sarpra atau admin yang diizinkan.',
+      statusMessage: errorMessage,
     })
   }
   return user
+}
+
+export async function requireStaff(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas'],
+    'Akses ditolak: Hanya staf sarpra atau admin yang diizinkan.'
+  )
 }
 
 export async function requireAdmin(event: H3Event): Promise<AuthUser> {
-  const user = await requireUser(event)
-  if (user.role !== 'admin') {
-    throw createError({
-      statusCode: 403,
-      statusMessage: 'Akses ditolak: Hanya Super Admin yang memiliki hak akses ini.',
-    })
-  }
-  return user
+  return requireRoles(
+    event,
+    ['admin'],
+    'Akses ditolak: Hanya Super Admin yang memiliki hak akses ini.'
+  )
 }
 
 export async function requireStaffOrTeacher(event: H3Event): Promise<AuthUser> {
-  const user = await requireUser(event)
-  if (!['admin', 'petugas', 'guru'].includes(user.role)) {
-    throw createError({
-      statusCode: 403,
-      statusMessage: 'Akses ditolak: Hanya guru, laboran, atau petugas yang diizinkan.',
-    })
-  }
-  return user
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'guru'],
+    'Akses ditolak: Hanya guru, laboran, atau petugas yang diizinkan.'
+  )
+}
+
+export async function requireInternalUser(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'kepala_sekolah', 'guru', 'siswa'],
+    'Akses ditolak: Akun pengawas hanya diizinkan mengakses modul PKKS.'
+  )
+}
+
+export async function requireOperationalUser(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'guru', 'siswa'],
+    'Akses ditolak: Fitur operasional ini tidak tersedia untuk akun Anda.'
+  )
+}
+
+export async function requireReportsViewer(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'kepala_sekolah'],
+    'Akses ditolak: Hanya staf sarpra, admin, atau Kepala Sekolah yang dapat melihat rekapitulasi.'
+  )
+}
+
+export async function requirePkksViewer(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'kepala_sekolah', 'guru', 'pengawas'],
+    'Akses ditolak: Modul PKKS tidak tersedia untuk siswa.'
+  )
+}
+
+export async function requirePkksEvidenceContributor(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'kepala_sekolah', 'guru'],
+    'Akses ditolak: Hanya pihak sekolah (Admin, Petugas, Kepala Sekolah, Guru) yang dapat mengelola bukti dukung.'
+  )
+}
+
+export async function requirePkksManager(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['admin', 'petugas', 'kepala_sekolah'],
+    'Akses ditolak: Hanya Admin, Petugas, atau Kepala Sekolah yang dapat mengelola data periode PKKS.'
+  )
+}
+
+export async function requirePkksAssessor(event: H3Event): Promise<AuthUser> {
+  return requireRoles(
+    event,
+    ['pengawas'],
+    'Akses ditolak: Hanya Pengawas Sekolah yang berwenang mengisi skor dan rekomendasi penilaian PKKS.'
+  )
+}
+
+export function normalizeUserRole(rawRole?: string | null): 'admin' | 'petugas' | 'kepala_sekolah' | 'guru' | 'pengawas' | 'siswa' {
+  const role = String(rawRole || 'siswa').trim().toLowerCase()
+  if (role.includes('admin')) return 'admin'
+  if (role.includes('kepala') || role === 'ks') return 'kepala_sekolah'
+  if (role.includes('pengawas') || role.includes('cabdin')) return 'pengawas'
+  if (role.includes('petugas') || role.includes('staf') || role.includes('staff') || role.includes('sarpras')) return 'petugas'
+  if (role.includes('guru') || role.includes('pendidik') || role.includes('pengajar') || role.includes('wali')) return 'guru'
+  return 'siswa'
 }
 
 export async function hashPassword(plain: string): Promise<string> {

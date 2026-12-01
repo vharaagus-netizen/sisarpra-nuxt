@@ -1,8 +1,8 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireUser } from '~/server/utils/auth'
+import { requireOperationalUser } from '~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  await requireOperationalUser(event)
   const query = getQuery(event)
 
   const search = query.search ? String(query.search).trim() : undefined

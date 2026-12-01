@@ -8,9 +8,9 @@ const props = defineProps({
   hint: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'uploaded'])
 
-const { isStaff } = useAuth()
+const { user, isStaff, isKepalaSekolah } = useAuth()
 
 // Fetch upload capability status once and share across components
 const uploadStatus = useState('gdrive-upload-status', () => null)
@@ -19,12 +19,22 @@ onMounted(async () => {
     try {
       uploadStatus.value = await $fetch('/api/upload/status')
     } catch {
-      uploadStatus.value = { configured: false, canUploadPdf: isStaff.value, maxRawBytes: 3 * 1024 * 1024 }
+      uploadStatus.value = {
+        configured: false,
+        canUploadPdf: isStaff.value,
+        canUploadPkksPdf: isStaff.value || isKepalaSekolah.value || user.value?.role === 'guru',
+        maxRawBytes: 3 * 1024 * 1024
+      }
     }
   }
 })
 
-const canUsePdf = computed(() => Boolean(props.allowPdf && isStaff.value))
+const canUsePdf = computed(() =>
+  Boolean(
+    props.allowPdf &&
+      (isStaff.value || (props.folder === 'PKKS' && (isKepalaSekolah.value || user.value?.role === 'guru')))
+  )
+)
 const isConfigured = computed(() => Boolean(uploadStatus.value?.configured))
 
 const acceptAttr = computed(() => {
@@ -155,6 +165,7 @@ const onFileSelected = async (e) => {
 
     if (res?.viewUrl) {
       emit('update:modelValue', res.viewUrl)
+      emit('uploaded', res)
       uploadMessage.value = `Berhasil diunggah ke folder Drive "${props.folder}" (akses hanya lihat).`
     }
   } catch (err) {

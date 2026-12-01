@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs'
 import { prisma } from '~/server/utils/prisma'
-import { requireStaff } from '~/server/utils/auth'
+import { normalizeUserRole, requireStaff } from '~/server/utils/auth'
 
 // Helper mengekstrak nilai sel dari berbagai tipe data ExcelJS (Hyperlink, RichText, Formula, String, Number)
 function getCleanCellValue(cell: ExcelJS.Cell | any): string {
@@ -190,12 +190,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // 2. Normalisasi Role (Sangat fleksibel)
-    let role = (r.role || 'siswa').toLowerCase()
-    if (role.includes('admin')) role = 'admin'
-    else if (role.includes('petugas') || role.includes('staf') || role.includes('staff') || role.includes('sarpras')) role = 'petugas'
-    else if (role.includes('guru') || role.includes('pendidik') || role.includes('pengajar') || role.includes('wali')) role = 'guru'
-    else if (role.includes('siswa') || role.includes('siswi') || role.includes('murid') || role.includes('pelajar')) role = 'siswa'
-    else role = 'siswa' // default aman
+    const role = normalizeUserRole(r.role)
 
     // 3. Normalisasi Email (Fleksibel & abaikan format ketat, auto-generate jika kosong/sembarangan)
     const email = normalizeEmail(r.email, r.name, r.nomor_induk, r.rowNumber, usedEmailsInBatch)

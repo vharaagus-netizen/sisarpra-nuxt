@@ -1,9 +1,9 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireStaff } from '~/server/utils/auth'
+import { requireReportsViewer } from '~/server/utils/auth'
 import { toUtcDate } from '~/server/utils/date'
 
 export default defineEventHandler(async (event) => {
-  await requireStaff(event)
+  await requireReportsViewer(event)
   const query = getQuery(event)
   const tab = String(query.tab || 'rooms')
   const startDateStr = query.start_date as string | undefined

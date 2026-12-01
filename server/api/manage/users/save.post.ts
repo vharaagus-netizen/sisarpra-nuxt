@@ -1,5 +1,5 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireStaff, hashPassword } from '~/server/utils/auth'
+import { requireStaff, hashPassword, normalizeUserRole } from '~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
   await requireStaff(event)
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const cleanEmail = String(email).trim().toLowerCase()
-  const cleanRole = ['admin', 'petugas', 'guru', 'siswa'].includes(role) ? role : 'siswa'
+  const cleanRole = normalizeUserRole(role)
 
   if (id) {
     // Check if email taken by another user

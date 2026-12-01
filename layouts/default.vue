@@ -1,5 +1,5 @@
 <script setup>
-const { user, isStaff, logout } = useAuth()
+const { user, isStaff, isKepalaSekolah, isPengawas, logout } = useAuth()
 const { isDark, toggleTheme } = useTheme()
 const route = useRoute()
 
@@ -12,14 +12,25 @@ const roleConfig = computed(() => {
       return { label: 'Super Admin', icon: '👑', color: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900' }
     case 'petugas':
       return { label: 'Petugas Sarpra', icon: '🛠️', color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900' }
+    case 'kepala_sekolah':
+      return { label: 'Kepala Sekolah', icon: '🏫', color: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-900' }
     case 'guru':
       return { label: 'Guru / Pendidik', icon: '👨‍🏫', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900' }
+    case 'pengawas':
+      return { label: 'Pengawas Sekolah', icon: '🧐', color: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-900' }
     default:
       return { label: 'Siswa / Siswi', icon: '🎓', color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900' }
   }
 })
 
 const isActive = (path) => route.path === path || route.path.startsWith(`${path}/`)
+
+const homePath = computed(() => (isPengawas.value || isKepalaSekolah.value ? '/pkks' : '/dashboard'))
+const canViewPkks = computed(() =>
+  ['admin', 'petugas', 'kepala_sekolah', 'guru', 'pengawas'].includes(String(user.value?.role || '').toLowerCase())
+)
+const canViewStandardOps = computed(() => !isPengawas.value && !isKepalaSekolah.value)
+const canViewRoomAndItemBorrowing = computed(() => !isPengawas.value)
 
 const canViewRapbs = computed(() =>
   ['guru', 'petugas', 'admin'].includes(String(user.value?.role || '').toLowerCase())
@@ -70,7 +81,7 @@ const triggerPwaInstall = () => {
       <div class="flex flex-col h-full">
         <!-- Sidebar Brand Header -->
         <div class="px-6 py-5 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80">
-          <NuxtLink to="/dashboard" class="flex items-center gap-3 group">
+          <NuxtLink :to="homePath" class="flex items-center gap-3 group">
             <div class="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-md shadow-orange-500/10 p-1 flex items-center justify-center group-hover:scale-105 transition-all duration-200">
               <img src="/images/logo.png" alt="Logo SMA Nusaputera" class="w-full h-full object-contain" />
             </div>
@@ -98,10 +109,11 @@ const triggerPwaInstall = () => {
           <!-- Main Menu -->
           <div>
             <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-              Menu Utama
+              {{ isPengawas ? 'Portal Penilaian PKKS' : 'Menu Utama' }}
             </div>
             <div class="space-y-1">
               <NuxtLink
+                v-if="canViewStandardOps"
                 to="/dashboard"
                 :class="[
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
@@ -115,6 +127,21 @@ const triggerPwaInstall = () => {
               </NuxtLink>
 
               <NuxtLink
+                v-if="canViewPkks"
+                to="/pkks"
+                :class="[
+                  'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
+                  isActive('/pkks')
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/30'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                ]"
+              >
+                <span>🏆</span>
+                <span>PKKS (Penilaian KS)</span>
+              </NuxtLink>
+
+              <NuxtLink
+                v-if="canViewRoomAndItemBorrowing"
                 to="/rooms"
                 :class="[
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
@@ -128,6 +155,7 @@ const triggerPwaInstall = () => {
               </NuxtLink>
 
               <NuxtLink
+                v-if="canViewRoomAndItemBorrowing"
                 to="/items"
                 :class="[
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
@@ -141,6 +169,21 @@ const triggerPwaInstall = () => {
               </NuxtLink>
 
               <NuxtLink
+                v-if="isKepalaSekolah"
+                to="/reports"
+                :class="[
+                  'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
+                  isActive('/reports')
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                ]"
+              >
+                <span>📈</span>
+                <span>Rekapitulasi Peminjaman</span>
+              </NuxtLink>
+
+              <NuxtLink
+                v-if="canViewStandardOps"
                 to="/lab"
                 :class="[
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
@@ -154,6 +197,7 @@ const triggerPwaInstall = () => {
               </NuxtLink>
 
               <NuxtLink
+                v-if="canViewStandardOps"
                 to="/lockers"
                 :class="[
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',
@@ -167,6 +211,7 @@ const triggerPwaInstall = () => {
               </NuxtLink>
 
               <NuxtLink
+                v-if="canViewStandardOps"
                 to="/damages"
                 :class="[
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200',

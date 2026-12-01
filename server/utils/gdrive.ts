@@ -6,7 +6,7 @@ import { createError } from 'h3'
 
 export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const STAFF_ALLOWED_MIME_TYPES = [...IMAGE_MIME_TYPES, 'application/pdf'] as const
-export const ALLOWED_DRIVE_FOLDERS = ['Kerusakan', 'Perbaikan', 'Pengadaan', 'BAST', 'Buku', 'Aset', 'Pemusnahan'] as const
+export const ALLOWED_DRIVE_FOLDERS = ['Kerusakan', 'Perbaikan', 'Pengadaan', 'BAST', 'Buku', 'Aset', 'Pemusnahan', 'PKKS'] as const
 
 // Batas aman 3 MB biner (~4 MB JSON base64) agar selalu di bawah limit 4.5 MB Vercel Serverless
 export const MAX_RAW_UPLOAD_BYTES = 3 * 1024 * 1024
@@ -15,8 +15,23 @@ export function isStaffRole(role?: string | null): boolean {
   return role === 'admin' || role === 'petugas'
 }
 
-export function getAllowedMimeTypesForRole(role?: string | null): readonly string[] {
-  return isStaffRole(role) ? STAFF_ALLOWED_MIME_TYPES : IMAGE_MIME_TYPES
+export function getAllowedMimeTypesForRole(role?: string | null, folder?: string | null): readonly string[] {
+  if (!role || role === 'pengawas') {
+    return []
+  }
+  if (isStaffRole(role)) {
+    return STAFF_ALLOWED_MIME_TYPES
+  }
+  if (role === 'kepala_sekolah') {
+    return folder === 'PKKS' ? STAFF_ALLOWED_MIME_TYPES : []
+  }
+  if (role === 'guru') {
+    return folder === 'PKKS' ? STAFF_ALLOWED_MIME_TYPES : IMAGE_MIME_TYPES
+  }
+  if (role === 'siswa') {
+    return folder === 'PKKS' ? [] : IMAGE_MIME_TYPES
+  }
+  return []
 }
 
 export function getExtensionForMimeType(mimeType: string): string {
@@ -103,19 +118,30 @@ export function validateUploadPayload(userRole: string | undefined | null, body:
     })
   }
 
-  // Enforce role restriction: Guru & Siswa hanya boleh upload gambar (JPG/PNG/WebP)
-  const allowedForRole = getAllowedMimeTypesForRole(userRole)
-  if (!allowedForRole.includes(normalizedMime)) {
-    throw createError({
-      statusCode: 403,
-      statusMessage: 'Akses ditolak: Hanya Petugas atau Admin yang diizinkan mengunggah dokumen PDF. Guru dan Siswa khusus foto (JPG/PNG/WebP).'
-    })
-  }
-
   if (!folder || !(ALLOWED_DRIVE_FOLDERS as readonly string[]).includes(String(folder))) {
     throw createError({
       statusCode: 422,
       statusMessage: 'Folder tujuan Google Drive tidak valid.'
+    })
+  }
+
+  const targetFolder = String(folder)
+
+  // Enforce role + folder restriction:
+  // - Admin/Petugas: PDF & gambar di semua folder
+  // - Kepala Sekolah & Guru: PDF & gambar khusus folder PKKS; di folder Sarpra lain Guru hanya gambar
+  // - Pengawas: dilarang mengunggah file apa pun
+  const allowedForRole = getAllowedMimeTypesForRole(userRole, targetFolder)
+  if (allowedForRole.length === 0) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Akses ditolak: Peran akun Anda tidak diizinkan mengunggah file pada folder ini.'
+    })
+  }
+  if (!allowedForRole.includes(normalizedMime)) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Akses ditolak: Format PDF untuk Guru hanya diizinkan pada menu PKKS. Di menu Sarpra lain hanya foto (JPG/PNG/WebP).'
     })
   }
 

@@ -1,5 +1,5 @@
 <script setup>
-const { isStaff } = useAuth()
+const { user, isStaff } = useAuth()
 
 const activeTab = ref('rooms') // 'rooms' | 'items'
 const startDate = ref('')

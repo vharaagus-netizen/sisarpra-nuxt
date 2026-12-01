@@ -2,7 +2,7 @@ export interface UserProfile {
   id: number
   name: string
   email: string
-  role: 'admin' | 'petugas' | 'guru' | 'siswa'
+  role: 'admin' | 'petugas' | 'kepala_sekolah' | 'guru' | 'pengawas' | 'siswa'
   nomor_induk?: string | null
   no_telepon?: string | null
   kelas_jurusan?: string | null
@@ -14,6 +14,10 @@ export const useAuth = () => {
 
   const isStaff = computed(() => ['admin', 'petugas'].includes(user.value?.role || ''))
   const isAdmin = computed(() => user.value?.role === 'admin')
+  const isKepalaSekolah = computed(() => user.value?.role === 'kepala_sekolah')
+  const isPengawas = computed(() => user.value?.role === 'pengawas')
+  const isGuru = computed(() => user.value?.role === 'guru')
+  const isSiswa = computed(() => user.value?.role === 'siswa')
 
   const fetchUser = async () => {
     try {
@@ -55,6 +59,10 @@ export const useAuth = () => {
     loading,
     isStaff,
     isAdmin,
+    isKepalaSekolah,
+    isPengawas,
+    isGuru,
+    isSiswa,
     fetchUser,
     login,
     logout,

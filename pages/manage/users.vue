@@ -212,8 +212,12 @@ const getRoleConfig = (role) => {
       return { label: 'Administrator', icon: '👑', class: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900' }
     case 'petugas':
       return { label: 'Petugas Sarpra', icon: '🛠️', class: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900' }
+    case 'kepala_sekolah':
+      return { label: 'Kepala Sekolah', icon: '🏫', class: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-900' }
     case 'guru':
       return { label: 'Guru / Pendidik', icon: '👨‍🏫', class: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900' }
+    case 'pengawas':
+      return { label: 'Pengawas Sekolah', icon: '🧐', class: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-900' }
     default:
       return { label: 'Siswa / Siswi', icon: '🎓', class: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900' }
   }
@@ -320,7 +324,9 @@ const getRoleConfig = (role) => {
           <option value="">Semua Peran (Role)</option>
           <option value="admin">Administrator</option>
           <option value="petugas">Petugas Sarpra</option>
+          <option value="kepala_sekolah">Kepala Sekolah</option>
           <option value="guru">Guru / Pendidik</option>
+          <option value="pengawas">Pengawas Sekolah</option>
           <option value="siswa">Siswa / Siswi</option>
         </select>
       </div>
@@ -461,7 +467,9 @@ const getRoleConfig = (role) => {
               >
                 <option value="admin">Administrator (Super Admin)</option>
                 <option value="petugas">Petugas Sarana Prasarana</option>
+                <option value="kepala_sekolah">Kepala Sekolah</option>
                 <option value="guru">Guru / Pendidik</option>
+                <option value="pengawas">Pengawas Sekolah (Cabdin)</option>
                 <option value="siswa">Siswa / Siswi</option>
               </select>
             </div>

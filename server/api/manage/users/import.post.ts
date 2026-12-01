@@ -1,5 +1,5 @@
 import { prisma } from '~/server/utils/prisma'
-import { hashPassword, requireStaff } from '~/server/utils/auth'
+import { hashPassword, normalizeUserRole, requireStaff } from '~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
   await requireStaff(event)
@@ -36,11 +36,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Role
-    let role = String(item.role || 'siswa').trim().toLowerCase()
-    if (role.includes('admin')) role = 'admin'
-    else if (role.includes('petugas') || role.includes('staf') || role.includes('staff')) role = 'petugas'
-    else if (role.includes('guru') || role.includes('pendidik') || role.includes('pengajar')) role = 'guru'
-    else role = 'siswa'
+    const role = normalizeUserRole(item.role)
 
     // Email (Bersihkan dan pastikan unik & valid)
     let email = String(item.email || '').trim().toLowerCase()

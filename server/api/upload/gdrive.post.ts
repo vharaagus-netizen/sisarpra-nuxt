@@ -1,8 +1,8 @@
-import { requireUser } from '~/server/utils/auth'
+import { requireInternalUser } from '~/server/utils/auth'
 import { validateUploadPayload } from '~/server/utils/gdrive'
 
 export default defineEventHandler(async (event) => {
-  const user = await requireUser(event)
+  const user = await requireInternalUser(event)
   const body = await readBody(event)
 
   const validated = validateUploadPayload(user.role, body)

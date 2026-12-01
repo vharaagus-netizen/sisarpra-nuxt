@@ -12,7 +12,7 @@ model User {
   name          String    @db.VarChar(255)
   email         String    @unique @db.VarChar(255)
   password      String    @db.VarChar(255)
-  role          String    @default("siswa") @db.VarChar(50) // admin, petugas, guru, siswa
+  role          String    @default("siswa") @db.VarChar(50) // admin, petugas, kepala_sekolah, guru, pengawas, siswa
   nomor_induk   String?   @db.VarChar(100)
   no_telepon    String?   @db.VarChar(50)
   kelas_jurusan String?   @db.VarChar(100)
@@ -36,6 +36,9 @@ model User {
   book_handovers             BookHandover[]       @relation("UserBookHandovers")
   created_disposals          DisposalRecord[]     @relation("UserCreatedDisposals")
   approved_disposals         DisposalRecord[]     @relation("UserApprovedDisposals")
+  pkks_assessments           PkksAssessment[]     @relation("PkksAssessmentAssessor")
+  pkks_evidences             PkksEvidence[]       @relation("PkksEvidenceUploader")
+  pkks_recommendations       PkksRecommendation[] @relation("PkksRecommendationAssessor")
 
   @@map("users")
 }
@@ -512,6 +515,114 @@ model DisposalItem {
   @@index([book_id])
   @@index([damage_report_id])
   @@map("disposal_items")
+}
+
+model PkksPeriod {
+  id                        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  tahun                     Int       @unique
+  judul                     String    @default("PENILAIAN KINERJA KEPALA SEKOLAH (PKKS)") @db.VarChar(255)
+  tanggal_mulai             DateTime  @db.Date
+  tanggal_selesai           DateTime  @db.Date
+  status_periode            String    @default("aktif") @db.VarChar(50) // aktif, arsip
+
+  // Identitas Kepala Sekolah
+  ks_nama                   String    @default("Nining Tri Palupi, S.Pd., M.Pd.") @db.VarChar(255)
+  ks_nip                    String?   @db.VarChar(100)
+  ks_identitas_json         Json?
+
+  // Identitas Sekolah
+  sekolah_nama              String    @default("SMA Nusaputera Semarang") @db.VarChar(255)
+  sekolah_identitas_json    Json?
+
+  // Penilai 1 & Penilai 2
+  penilai1_nama             String    @default("LARASATI HURI SAPUTRI, S.Pd, M.Pd.") @db.VarChar(255)
+  penilai1_nip              String?   @default("19710803 200604 2 005") @db.VarChar(100)
+  penilai1_jabatan          String?   @default("Pengawas Ahli Madia") @db.VarChar(255)
+  penilai1_unit_kerja       String?   @default("Cabdisdik Wilayah II") @db.VarChar(255)
+  penilai1_tanggal          DateTime? @db.Date
+  penilai2_json             Json?
+
+  // Pilihan fokus Praktik Kinerja (1..8) & sub-indikator kustom
+  praktik_pilihan_kode      Int       @default(7)
+  praktik_custom_items_json Json?
+
+  // Metadata Berita Acara & Daftar Hadir Visitasi Hari-H
+  visitasi_json             Json?
+
+  created_by                BigInt?   @db.UnsignedBigInt
+  created_at                DateTime? @default(now())
+  updated_at                DateTime? @updatedAt
+
+  assessments               PkksAssessment[]
+  evidences                 PkksEvidence[]
+  recommendations           PkksRecommendation[]
+
+  @@map("pkks_periods")
+}
+
+model PkksAssessment {
+  id              BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  period_id       BigInt     @db.UnsignedBigInt
+  section_code    String     @db.VarChar(60)
+  indicator_code  String     @db.VarChar(60)
+  skor            Int?
+  skor_dampak     Int?
+  perwujudan_note String?    @db.Text
+  status_kesiapan String     @default("belum_ada") @db.VarChar(30) // belum_ada | proses | siap
+  assessed_by     BigInt?    @db.UnsignedBigInt
+  assessed_at     DateTime?
+  readiness_by    BigInt?    @db.UnsignedBigInt
+  updated_at      DateTime?  @updatedAt
+
+  period          PkksPeriod @relation(fields: [period_id], references: [id], onDelete: Cascade)
+  assessor        User?      @relation("PkksAssessmentAssessor", fields: [assessed_by], references: [id], onDelete: SetNull)
+
+  @@unique([period_id, section_code, indicator_code])
+  @@index([period_id])
+  @@index([assessed_by])
+  @@map("pkks_assessments")
+}
+
+model PkksEvidence {
+  id             BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  period_id      BigInt     @db.UnsignedBigInt
+  section_code   String     @db.VarChar(60)
+  indicator_code String     @db.VarChar(60)
+  judul_bukti    String     @db.VarChar(255)
+  tipe_bukti     String     @db.VarChar(30) // gdrive_file | external_link | sisarpra_ref
+  url            String     @db.VarChar(1000)
+  file_mime      String?    @db.VarChar(100)
+  sarpra_module  String?    @db.VarChar(50)
+  catatan        String?    @db.Text
+  uploaded_by    BigInt     @db.UnsignedBigInt
+  created_at     DateTime?  @default(now())
+  updated_at     DateTime?  @updatedAt
+
+  period         PkksPeriod @relation(fields: [period_id], references: [id], onDelete: Cascade)
+  uploader       User       @relation("PkksEvidenceUploader", fields: [uploaded_by], references: [id], onDelete: Cascade)
+
+  @@index([period_id, section_code, indicator_code])
+  @@index([uploaded_by])
+  @@map("pkks_evidences")
+}
+
+model PkksRecommendation {
+  id             BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  period_id      BigInt     @db.UnsignedBigInt
+  aspect_code    String     @db.VarChar(60)
+  catatan        String?    @db.Text
+  rekomendasi    String?    @db.Text
+  rtl_sekolah    String?    @db.Text
+  assessed_by    BigInt?    @db.UnsignedBigInt
+  rtl_updated_by BigInt?    @db.UnsignedBigInt
+  updated_at     DateTime?  @updatedAt
+
+  period         PkksPeriod @relation(fields: [period_id], references: [id], onDelete: Cascade)
+  assessor       User?      @relation("PkksRecommendationAssessor", fields: [assessed_by], references: [id], onDelete: SetNull)
+
+  @@unique([period_id, aspect_code])
+  @@index([assessed_by])
+  @@map("pkks_recommendations")
 }
 
 

@@ -1,9 +1,9 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireUser } from '~/server/utils/auth'
+import { requireOperationalUser } from '~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
   // Siswa, Guru, Petugas, dan Admin dapat mengakses katalog inventaris lab
-  const user = await requireUser(event)
+  const user = await requireOperationalUser(event)
   const query = getQuery(event)
 
   const labType = (query.lab_type as string) || ''

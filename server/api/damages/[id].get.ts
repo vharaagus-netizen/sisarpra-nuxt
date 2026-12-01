@@ -1,8 +1,8 @@
 import { prisma } from '~/server/utils/prisma'
-import { requireUser } from '~/server/utils/auth'
+import { requireOperationalUser } from '~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  const user = await requireUser(event)
+  const user = await requireOperationalUser(event)
   const id = getRouterParam(event, 'id')
 
   if (!id || !/^\d+$/.test(id)) {

@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
     ]
   }
 
-  const [users, total, countAdmin, countPetugas, countGuru, countSiswa] = await Promise.all([
+  const [users, total, countAdmin, countPetugas, countKepalaSekolah, countGuru, countPengawas, countSiswa] = await Promise.all([
     prisma.user.findMany({
       where,
       orderBy: [
@@ -42,7 +42,9 @@ export default defineEventHandler(async (event) => {
     prisma.user.count(),
     prisma.user.count({ where: { role: 'admin' } }),
     prisma.user.count({ where: { role: 'petugas' } }),
+    prisma.user.count({ where: { role: 'kepala_sekolah' } }),
     prisma.user.count({ where: { role: 'guru' } }),
+    prisma.user.count({ where: { role: 'pengawas' } }),
     prisma.user.count({ where: { role: 'siswa' } }),
   ])
 
@@ -52,7 +54,9 @@ export default defineEventHandler(async (event) => {
       total,
       admin: countAdmin,
       petugas: countPetugas,
+      kepala_sekolah: countKepalaSekolah,
       guru: countGuru,
+      pengawas: countPengawas,
       siswa: countSiswa,
     }
   }
