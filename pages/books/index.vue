@@ -59,7 +59,11 @@ const bookForm = reactive({
 
 // Modal BAST Form State
 const showHandoverModal = ref(false)
+const submittingHandover = ref(false)
+const isEditingHandover = computed(() => Boolean(handoverForm.id))
 const handoverForm = reactive({
+  id: null,
+  nomor_surat: '',
   judul_acara: 'SERAH TERIMA BUKU AJAR BOS TAHUN ANGGARAN 2026',
   tahun_anggaran: 2026,
   tanggal_serah_terima: new Date().toISOString().split('T')[0],
@@ -73,9 +77,9 @@ const handoverForm = reactive({
   file_bast_signed: '',
   auto_sync_inventory: true,
   items: [
-    { judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'X', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 },
-    { judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'XI', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 },
-    { judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'XII', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 }
+    { id: null, book_id: null, judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'X', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 },
+    { id: null, book_id: null, judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'XI', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 },
+    { id: null, book_id: null, judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'XII', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 }
   ]
 })
 
@@ -169,12 +173,69 @@ const deleteBook = async (b) => {
 }
 
 // Action Handlers: BAST Handover
+const openCreateHandoverModal = () => {
+  handoverForm.id = null
+  handoverForm.nomor_surat = ''
+  handoverForm.judul_acara = 'SERAH TERIMA BUKU AJAR BOS TAHUN ANGGARAN 2026'
+  handoverForm.tahun_anggaran = 2026
+  handoverForm.tanggal_serah_terima = new Date().toISOString().split('T')[0]
+  handoverForm.pihak_pertama_nama = 'Gloria Putri Ixora, S.Pd.'
+  handoverForm.pihak_pertama_jabatan = 'Tim Pengadaan Buku Ajar BOS'
+  handoverForm.pihak_kedua_nama = 'Emanuel Suryajaya, S.Kom.'
+  handoverForm.pihak_kedua_jabatan = 'Koordinator Sarpra SMA Nusaputera'
+  handoverForm.mengetahui_nama = 'Nining Tri Palupi, S.Pd., M.Pd.'
+  handoverForm.mengetahui_jabatan = 'Kepala SMA Nusaputera'
+  handoverForm.catatan = ''
+  handoverForm.file_bast_signed = ''
+  handoverForm.auto_sync_inventory = true
+  handoverForm.items = [
+    { id: null, book_id: null, judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'X', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 },
+    { id: null, book_id: null, judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'XI', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 },
+    { id: null, book_id: null, judul_buku: 'Prakarya dan Kewirausahaan', kelas: 'XII', penerbit: 'Erlangga', tahun: 2023, jumlah: 45 }
+  ]
+  showHandoverModal.value = true
+}
+
+const openEditHandoverModal = (h) => {
+  handoverForm.id = h.id
+  handoverForm.nomor_surat = h.nomor_surat || ''
+  handoverForm.judul_acara = h.judul_acara || ''
+  handoverForm.tahun_anggaran = Number(h.tahun_anggaran) || 2026
+  handoverForm.tanggal_serah_terima = h.tanggal_serah_terima
+    ? String(h.tanggal_serah_terima).split('T')[0]
+    : new Date().toISOString().split('T')[0]
+  handoverForm.pihak_pertama_nama = h.pihak_pertama_nama || ''
+  handoverForm.pihak_pertama_jabatan = h.pihak_pertama_jabatan || ''
+  handoverForm.pihak_kedua_nama = h.pihak_kedua_nama || ''
+  handoverForm.pihak_kedua_jabatan = h.pihak_kedua_jabatan || ''
+  handoverForm.mengetahui_nama = h.mengetahui_nama || ''
+  handoverForm.mengetahui_jabatan = h.mengetahui_jabatan || ''
+  handoverForm.catatan = h.catatan || ''
+  handoverForm.file_bast_signed = h.file_bast_signed || ''
+  handoverForm.auto_sync_inventory = true
+  handoverForm.items =
+    Array.isArray(h.items) && h.items.length > 0
+      ? h.items.map((itm) => ({
+          id: itm.id ?? null,
+          book_id: itm.book_id ?? null,
+          judul_buku: itm.judul_buku || '',
+          kelas: String(itm.kelas || 'X').trim().toUpperCase(),
+          penerbit: itm.penerbit || 'Erlangga',
+          tahun: Number(itm.tahun) || Number(h.tahun_anggaran) || 2026,
+          jumlah: Number(itm.jumlah) || 1
+        }))
+      : [{ id: null, book_id: null, judul_buku: '', kelas: 'X', penerbit: 'Erlangga', tahun: 2026, jumlah: 1 }]
+  showHandoverModal.value = true
+}
+
 const addHandoverItemRow = () => {
   handoverForm.items.push({
+    id: null,
+    book_id: null,
     judul_buku: '',
     kelas: 'X',
     penerbit: 'Erlangga',
-    tahun: 2023,
+    tahun: Number(handoverForm.tahun_anggaran) || 2026,
     jumlah: 1
   })
 }
@@ -188,6 +249,11 @@ const removeHandoverItemRow = (idx) => {
 }
 
 const submitHandover = async () => {
+  if (isEditingHandover.value && !String(handoverForm.nomor_surat || '').trim()) {
+    alert('Nomor surat Berita Acara wajib diisi!')
+    return
+  }
+
   if (!handoverForm.tanggal_serah_terima) {
     alert('Tanggal serah terima wajib diisi!')
     return
@@ -199,8 +265,12 @@ const submitHandover = async () => {
     return
   }
 
+  submittingHandover.value = true
+  const editing = isEditingHandover.value
+  const endpoint = editing ? '/api/books/handovers/update' : '/api/books/handovers/create'
+
   try {
-    const res = await $fetch('/api/books/handovers/create', {
+    const res = await $fetch(endpoint, {
       method: 'POST',
       body: {
         ...handoverForm,
@@ -209,17 +279,19 @@ const submitHandover = async () => {
     })
 
     showHandoverModal.value = false
-    handoverForm.file_bast_signed = ''
     await fetchHandovers()
     await fetchBooks()
 
-    alert(res.message || 'Berita Acara berhasil dibuat!')
-    // Langsung buka preview cetak
-    if (res.handover) {
+    alert(res.message || (editing ? 'Berita Acara berhasil diperbarui!' : 'Berita Acara berhasil dibuat!'))
+    if (!editing && res.handover) {
       openPrint(res.handover)
+    } else if (editing && res.handover && selectedHandover.value?.id === res.handover.id) {
+      selectedHandover.value = res.handover
     }
   } catch (err) {
-    alert(err?.data?.statusMessage || 'Gagal membuat Berita Acara.')
+    alert(err?.data?.statusMessage || (editing ? 'Gagal memperbarui Berita Acara.' : 'Gagal membuat Berita Acara.'))
+  } finally {
+    submittingHandover.value = false
   }
 }
 
@@ -314,7 +386,7 @@ const formalDate = computed(() => {
         <button
           v-if="isStaff"
           type="button"
-          @click="showHandoverModal = true"
+          @click="openCreateHandoverModal()"
           class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition-all"
         >
           <span>📜</span>
@@ -621,7 +693,7 @@ const formalDate = computed(() => {
           <button
             v-if="isStaff"
             type="button"
-            @click="showHandoverModal = true"
+            @click="openCreateHandoverModal()"
             class="px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white shadow-md shadow-orange-600/30 flex items-center gap-1.5 transition-all"
           >
             <span>➕</span>
@@ -751,6 +823,16 @@ const formalDate = computed(() => {
 
                     <button
                       type="button"
+                      @click="openEditHandoverModal(h)"
+                      class="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 font-bold text-xs flex items-center gap-1 transition-all"
+                      title="Edit Dokumen & Rincian BAST"
+                    >
+                      <span>✏️</span>
+                      <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
                       @click="openPrint(h)"
                       class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all"
                       title="Lihat & Cetak Berita Acara Resmi (A4)"
@@ -777,7 +859,7 @@ const formalDate = computed(() => {
       </div>
     </div>
 
-    <!-- MODAL 1: FORM BUAT BERITA ACARA (BAST) BARU -->
+    <!-- MODAL 1: FORM BUAT / EDIT BERITA ACARA (BAST) -->
     <div
       v-if="showHandoverModal"
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in print:hidden"
@@ -786,11 +868,11 @@ const formalDate = computed(() => {
         <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <span>📜</span>
-              <span>Buat Berita Acara Serah Terima Buku Ajar BOS</span>
+              <span>{{ isEditingHandover ? '✏️' : '📜' }}</span>
+              <span>{{ isEditingHandover ? `Edit Berita Acara (${handoverForm.nomor_surat})` : 'Buat Berita Acara Serah Terima Buku Ajar BOS' }}</span>
             </h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Format resmi serah terima buku dari Tim Pengadaan BOS kepada Koordinator Sarpra.
+              {{ isEditingHandover ? 'Perbarui metadata surat, para pihak, rincian buku, atau lampiran BAST bertanda tangan.' : 'Format resmi serah terima buku dari Tim Pengadaan BOS kepada Koordinator Sarpra.' }}
             </p>
           </div>
           <button
@@ -803,6 +885,20 @@ const formalDate = computed(() => {
         </div>
 
         <form @submit.prevent="submitHandover" class="space-y-4 mt-4 text-xs">
+          <!-- Nomor Surat (Khusus Mode Edit) -->
+          <div v-if="isEditingHandover">
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Nomor Surat BAST <span class="text-rose-500">*</span>
+            </label>
+            <input
+              v-model="handoverForm.nomor_surat"
+              type="text"
+              required
+              placeholder="BAST/BUKU-BOS/2026/0001"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono font-bold"
+            />
+          </div>
+
           <!-- Judul Acara & Tanggal -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
@@ -964,6 +1060,13 @@ const formalDate = computed(() => {
                     <option value="X">Kelas X</option>
                     <option value="XI">Kelas XI</option>
                     <option value="XII">Kelas XII</option>
+                    <option value="SEMUA">Semua</option>
+                    <option
+                      v-if="itm.kelas && !['X', 'XI', 'XII', 'SEMUA'].includes(String(itm.kelas).toUpperCase())"
+                      :value="itm.kelas"
+                    >
+                      {{ itm.kelas }}
+                    </option>
                   </select>
                 </div>
 
@@ -1026,7 +1129,12 @@ const formalDate = computed(() => {
               class="mt-0.5 rounded text-orange-600 focus:ring-orange-500"
             />
             <label for="auto-sync" class="text-[11px] text-slate-700 dark:text-slate-300 font-medium">
-              <strong>Otomatis Jadikan Inventarisasi SMA Nusaputera</strong>: Buku-buku di atas akan otomatis tercatat ke tabel katalog inventaris buku sekolah (atau menambah stok jika judul buku sudah ada).
+              <template v-if="isEditingHandover">
+                <strong>Sinkronkan Perubahan ke Katalog Inventaris Buku</strong>: Selisih jumlah eksemplar, item baru, atau item yang dihapus otomatis menyesuaikan stok katalog (hapus centang jika hanya mengedit teks surat/typo tanpa mengubah stok).
+              </template>
+              <template v-else>
+                <strong>Otomatis Jadikan Inventarisasi SMA Nusaputera</strong>: Buku-buku di atas akan otomatis tercatat ke tabel katalog inventaris buku sekolah (atau menambah stok jika judul buku sudah ada).
+              </template>
             </label>
           </div>
 
@@ -1040,9 +1148,16 @@ const formalDate = computed(() => {
             </button>
             <button
               type="submit"
-              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-extrabold shadow-md shadow-orange-600/30"
+              :disabled="submittingHandover"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-extrabold shadow-md shadow-orange-600/30 disabled:opacity-60"
             >
-              Simpan & Cetak Berita Acara
+              {{
+                submittingHandover
+                  ? 'Menyimpan...'
+                  : isEditingHandover
+                    ? 'Simpan Perubahan BAST'
+                    : 'Simpan & Cetak Berita Acara'
+              }}
             </button>
           </div>
         </form>
